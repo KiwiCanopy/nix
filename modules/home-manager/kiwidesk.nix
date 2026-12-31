@@ -172,6 +172,18 @@ in
         the app's: KiwiDesk rewrites them itself.
       '';
     };
+
+    reloadConfigOnSwitch = lib.mkOption {
+      type = lib.types.bool;
+      default = true;
+      description = ''
+        Send `kiwidesk reload_config` when the generated `init.lua`
+        changes on a switch, so settings apply without restarting
+        KiwiDesk. The file is read-only in the Nix store, so a reload is
+        the only way a switch applies live. Skipped with a note when
+        KiwiDesk is not running.
+      '';
+    };
   };
 
   config = lib.mkIf cfg.enable {
@@ -195,6 +207,13 @@ in
 
     xdg.configFile."KiwiDesk/init.lua" = lib.mkIf (generated || cfg.initLua != null) {
       text = initLuaText;
+      onChange = lib.mkIf cfg.reloadConfigOnSwitch ''
+        if ${lib.getExe cfg.package} get_state >/dev/null 2>&1; then
+          $DRY_RUN_CMD ${lib.getExe cfg.package} reload_config
+        else
+          echo "KiwiDesk is not running; the new init.lua applies on next launch."
+        fi
+      '';
     };
 
     # KiwiDesk keeps Sparkle off for a copy inside this folder, since

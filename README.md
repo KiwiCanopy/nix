@@ -73,7 +73,9 @@ list as positional arguments, and a list makes one call per element
 (`set_mode` twice for two Spaces). `null` drops a verb, so an empty
 `settings` renders nothing and a hooks-only setup stays GUI-managed.
 For a namespace too new for the module to know, write the verb as one
-quoted key: `settings."kiwipad.set_x" = 1;`.
+quoted key: `settings."kiwipad.set_x" = 1;`. Settings apply without a
+restart: a switch that changes `init.lua` sends
+`kiwidesk reload_config` (turn off with `reloadConfigOnSwitch = false`).
 
 To update:
 
