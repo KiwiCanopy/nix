@@ -62,6 +62,23 @@ programs.kiwidesk = {
     desc = "Focus left";
   };
 
+  # A chord that needs raw Lua: functions, conditions, several calls.
+  bindings."ctrl+alt+semicolon" = {
+    lua = ''
+      KiwiDesk.switch_layer("special")
+      KiwiDesk.exec("open -g hammerspoon://kw-layer-on")
+    '';
+  };
+
+  # Alternate keybinding sets, entered with switch_layer.
+  layers.special = {
+    icon = "wand.and.stars";
+    binds = {
+      h.lua = '' KiwiDesk.resize("x", -50) '';
+      "shift+h".lua = '' KiwiDesk.move_floating("x", -40) '';
+    };
+  };
+
   # Custom Lua, appended last - text or a path to a .lua file.
   # initLua = '' KiwiDesk.on(...) ... '';
   # initLua = ./kiwidesk-init.lua;
@@ -74,6 +91,11 @@ or attrset is the single argument, `{ _args = [ ... ]; }` spreads the
 list as positional arguments, and a list makes one call per element
 (`set_mode` twice for two Spaces). `null` drops a verb, so an empty
 `settings` renders nothing and a hooks-only setup stays GUI-managed.
+A binding names a `command` with `args`, or carries a `lua` body for
+chords a single call cannot express; every binding needs exactly one
+of the two. A layer holds `binds` in the same shape plus an optional
+menu-bar `icon`, and is entered by a binding that calls
+`KiwiDesk.switch_layer` with its name.
 For a namespace too new for the module to know, write the verb as one
 quoted key: `settings."kiwipad.set_x" = 1;`. Settings apply without a
 restart: a switch that changes `init.lua` sends
@@ -92,8 +114,8 @@ updates come from Home Manager.
 
 - The app in `~/Applications/Home Manager Apps` and `kiwidesk` on
   your `PATH`.
-- `~/.config/KiwiDesk/init.lua`, when you set `settings`, `bindings`
-  or `initLua`.
+- `~/.config/KiwiDesk/init.lua`, when you set `settings`, `bindings`,
+  `layers` or `initLua`.
 - Two defaults that tell KiwiDesk Home Manager installs its updates.
 
 Profiles, `gui.json` and every other file in `~/.config/KiwiDesk`

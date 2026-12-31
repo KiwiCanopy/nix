@@ -78,6 +78,17 @@ let
       command = "focus";
       args = [ "left" ];
     };
+    programs.kiwidesk.bindings."ctrl+alt+semicolon" = {
+      lua = ''KiwiDesk.switch_layer("special")'';
+      desc = "Enter special layer";
+    };
+    programs.kiwidesk.layers.special = {
+      icon = "wand.and.stars";
+      binds = {
+        h.lua = ''KiwiDesk.resize("x", -50)'';
+        "shift+h".lua = ''KiwiDesk.move_floating("x", -40)'';
+      };
+    };
     programs.kiwidesk.initLua = ''KiwiDesk.on("space_change", function() end)'';
   };
 
@@ -92,6 +103,14 @@ let
     -- Key bindings
 
     KiwiDesk.bind("ctrl+alt+h", function() KiwiDesk.focus("left") end)
+    KiwiDesk.bind("ctrl+alt+semicolon", function() KiwiDesk.switch_layer("special") end, { ["desc"] = "Enter special layer" })
+
+    -- Layers
+
+    KiwiDesk.define_layer("special", {
+    ["h"] = function() KiwiDesk.resize("x", -50) end,
+    ["shift+h"] = function() KiwiDesk.move_floating("x", -40) end,
+    }, "wand.and.stars")
 
     -- Custom Lua (programs.kiwidesk.initLua)
 
@@ -124,13 +143,17 @@ let
     "animations.set_duration"
     "bind"
     "bsp.set_ratio_h"
+    "define_layer"
     "focus"
+    "move_floating"
+    "resize"
     "scroll.set_anchor"
     "set_gap_global"
     "set_gap_override"
     "set_mode"
     "set_resize_step"
     "set_space_icon"
+    "switch_layer"
   ];
 
   verbsCheck = pkgs.runCommand "kiwidesk-verbs" { nativeBuildInputs = [ pkgs.jq ]; } ''

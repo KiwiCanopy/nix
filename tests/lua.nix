@@ -115,6 +115,92 @@ let
     }) ''
       KiwiDesk.bind("ctrl+alt+r", function() scroll.set_anchor("center") end)'')
 
+    (assertEq "binding with raw lua" (lua.renderBindings {
+      "ctrl+alt+semicolon" = {
+        command = null;
+        lua = ''KiwiDesk.switch_layer("special")'';
+        args = [ ];
+        desc = "Enter special layer";
+        group = null;
+        symbol = null;
+      };
+    }) ''
+      KiwiDesk.bind("ctrl+alt+semicolon", function() KiwiDesk.switch_layer("special") end, { ["desc"] = "Enter special layer" })'')
+
+    (assertEq "layer" (lua.renderLayers {
+      special = {
+        icon = null;
+        binds = {
+          h = {
+            command = "resize";
+            args = [
+              "x"
+              (-50)
+            ];
+            lua = null;
+            desc = null;
+            group = null;
+            symbol = null;
+          };
+          "shift+h" = {
+            command = null;
+            lua = ''KiwiDesk.move_floating("x", -40)'';
+            args = [ ];
+            desc = null;
+            group = null;
+            symbol = null;
+          };
+        };
+      };
+    }) ''
+      KiwiDesk.define_layer("special", {
+      ["h"] = function() KiwiDesk.resize("x", -50) end,
+      ["shift+h"] = function() KiwiDesk.move_floating("x", -40) end,
+      })'')
+
+    (assertEq "layer with icon sorts after bindings" (lua.renderLayers {
+      media = {
+        icon = "play.circle";
+        binds."space".lua = "KiwiDesk.toggle_play()";
+      };
+      special = {
+        icon = null;
+        binds."esc".lua = ''KiwiDesk.switch_layer("default")'';
+      };
+    }) ''
+      KiwiDesk.define_layer("media", {
+      ["space"] = function() KiwiDesk.toggle_play() end,
+      }, "play.circle")
+      KiwiDesk.define_layer("special", {
+      ["esc"] = function() KiwiDesk.switch_layer("default") end,
+      })'')
+
+    (assertEq "layer bind options throw" (
+      builtins.tryEval (lua.renderLayers {
+        special.binds.h = {
+          command = "focus";
+          args = [ "left" ];
+          lua = null;
+          desc = "no place in a layer";
+          group = null;
+          symbol = null;
+        };
+      })
+    ).success false)
+
+    (assertEq "binding with both command and lua throws" (
+      builtins.tryEval (lua.renderBindings {
+        "ctrl+alt+h" = {
+          command = "focus";
+          args = [ "left" ];
+          lua = ''KiwiDesk.focus("left")'';
+          desc = null;
+          group = null;
+          symbol = null;
+        };
+      })
+    ).success false)
+
     (assertEq "chords sort" (lua.renderBindings {
       "ctrl+alt+z" = {
         command = "focus";

@@ -102,6 +102,21 @@ let
       )
     );
 
+  # A binding body is either a raw Lua string (lua) or a call the
+  # renderer builds (command + args); exactly one of the two. The `?`
+  # guards keep hand-built attrsets without either key working.
+  bindingBody =
+    chord: binding:
+    if binding ? lua && binding.lua != null then
+      if binding ? command && binding.command != null then
+        throw "programs.kiwidesk: binding '${chord}' sets both command and lua; pick one"
+      else
+        binding.lua
+    else if binding ? command && binding.command != null then
+      "${qualified binding.command}(${concatMapStringsSep ", " toLua binding.args})"
+    else
+      throw "programs.kiwidesk: binding '${chord}' needs exactly one of command or lua";
+
   renderBinding =
     chord: binding:
     let
@@ -109,9 +124,8 @@ let
         inherit (binding) desc group symbol;
       };
       optText = lib.optionalString (opts != { }) ", ${toLua opts}";
-      args = concatStringsSep ", " (map toLua binding.args);
     in
-    "KiwiDesk.bind(${toLua chord}, function() ${qualified binding.command}(${args}) end${optText})";
+    "KiwiDesk.bind(${toLua chord}, function() ${bindingBody chord binding} end${optText})";
 
   renderBindings =
     bindings:
@@ -120,7 +134,35 @@ let
         sort (a: b: a < b) (attrNames bindings)
       )
     );
+
+  renderLayer =
+    name: layer:
+    let
+      # define_layer takes plain functions: a desc, group or symbol on a
+      # layer bind would be dropped silently, so refuse it here.
+      checkOpts =
+        key:
+        let
+          b = layer.binds.${key};
+        in
+        if (b ? desc && b.desc != null) || (b ? group && b.group != null) || (b ? symbol && b.symbol != null) then
+          throw "programs.kiwidesk: layer '${name}' bind '${key}' sets desc, group or symbol; define_layer takes plain functions"
+        else
+          true;
+      keys = map (key: builtins.seq (checkOpts key) key) (sort (a: b: a < b) (attrNames layer.binds));
+      entries = map (key: "[${toLua key}] = function() ${bindingBody key layer.binds.${key}} end,") keys;
+      iconText = lib.optionalString (layer ? icon && layer.icon != null) ", ${toLua layer.icon}";
+    in
+    "KiwiDesk.define_layer(${toLua name}, {\n${concatStringsSep "\n" entries}\n}${iconText})";
+
+  renderLayers =
+    layers:
+    concatStringsSep "\n" (
+      map (name: renderLayer name layers.${name}) (
+        sort (a: b: a < b) (attrNames layers)
+      )
+    );
 in
 {
-  inherit namespaces renderLuaArgs renderSettings renderBindings;
+  inherit namespaces renderLuaArgs renderSettings renderBindings renderLayers;
 }

@@ -30,12 +30,27 @@ let
     submodule {
       options = {
         command = lib.mkOption {
-          type = str;
+          type = nullOr str;
+          default = null;
           example = "focus";
           description = ''
             The KiwiDesk command the chord runs. A dotted name
             (`bsp.set_strategy`) calls the namespace table, anything else
-            the `KiwiDesk` table.
+            the `KiwiDesk` table. Exactly one of {option}`command` or
+            {option}`lua` must be set.
+          '';
+        };
+        lua = lib.mkOption {
+          type = nullOr lines;
+          default = null;
+          example = ''
+            KiwiDesk.switch_layer("special")
+            KiwiDesk.exec("open -g hammerspoon://kw-layer-on")'';
+          description = ''
+            Raw Lua body of the binding's function, for anything a
+            command call cannot express: functions, conditions, several
+            calls under one chord. Exactly one of {option}`command` or
+            {option}`lua` must be set.
           '';
         };
         args = lib.mkOption {
@@ -70,9 +85,27 @@ let
       };
     };
 
+  layerType =
+    with lib.types;
+    submodule {
+      options = {
+        binds = lib.mkOption {
+          type = attrsOf bindingType;
+          default = { };
+          description = "Keys to bindings while the layer is active.";
+        };
+        icon = lib.mkOption {
+          type = nullOr str;
+          default = null;
+          description = "SF Symbol shown in the menu bar while the layer is active.";
+        };
+      };
+    };
+
   settingsLua = luaLib.renderSettings cfg.settings;
   bindingsLua = luaLib.renderBindings cfg.bindings;
-  generated = settingsLua != "" || bindingsLua != "";
+  layersLua = luaLib.renderLayers cfg.layers;
+  generated = settingsLua != "" || bindingsLua != "" || layersLua != "";
 
   customLua =
     if cfg.initLua == null then
@@ -92,6 +125,7 @@ let
         ''
         + lib.optionalString (settingsLua != "") (settingsLua + "\n\n")
         + lib.optionalString (bindingsLua != "") ("-- Key bindings\n\n" + bindingsLua + "\n\n")
+        + lib.optionalString (layersLua != "") ("-- Layers\n\n" + layersLua + "\n\n")
         + lib.optionalString (generated && cfg.initLua != null) "-- Custom Lua (programs.kiwidesk.initLua)\n\n"
         + lib.optionalString (cfg.initLua != null) customLua;
     in
@@ -149,18 +183,45 @@ in
             command = "focus";
             args = [ "left" ];
           };
+          "ctrl+alt+semicolon" = {
+            lua = ' KiwiDesk.switch_layer("special") ';
+          };
         }
       '';
       description = ''
         Key bindings, rendered after {option}`settings` as
         `KiwiDesk.bind` calls. Each value names a command and its
-        arguments; `desc`, `group` and `symbol` fill the binding's
-        options. Bindings that need Lua functions, layers or key
-        sequences belong in {option}`initLua`.
+        arguments, or a raw {option}`lua` body for chords that need
+        functions, conditions or several calls; `desc`, `group` and
+        `symbol` fill the binding's options. Layers and key sequences
+        belong in {option}`layers` and {option}`initLua`.
 
         Declaring any binding makes `init.lua` the config owner: the
         Settings app shows a raw Lua editor and offers
         Adopt into Visual Editor.
+      '';
+    };
+
+    layers = lib.mkOption {
+      type = lib.types.attrsOf layerType;
+      default = { };
+      example = lib.literalExpression ''
+        {
+          special = {
+            icon = "wand.and.stars";
+            binds.h.lua = ' KiwiDesk.resize("x", -50) ';
+          };
+        }
+      '';
+      description = ''
+        Alternate keybinding sets, rendered after {option}`bindings` as
+        `KiwiDesk.define_layer` calls. A layer is inactive until a
+        binding calls `KiwiDesk.switch_layer` with its name, and is left
+        by a binding calling `KiwiDesk.switch_layer("default")`. Binds
+        take the same shape as {option}`bindings`, minus
+        {option}`desc`, {option}`group` and {option}`symbol`, which
+        `define_layer` has no place for; `icon` is an SF Symbol shown
+        in the menu bar while the layer is active.
       '';
     };
 
