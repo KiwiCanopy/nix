@@ -43,6 +43,3 @@ jobs:
           /usr/bin/codesign --verify --deep --strict --verbose=2 "$app"
           /usr/sbin/spctl --assess --type execute --verbose=2 "$app"
           test -x result/bin/kiwidesk
-
-      - name: Home Manager module evaluates
-        run: scripts/check-module.sh

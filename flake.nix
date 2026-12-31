@@ -1,12 +1,19 @@
 {
   description = "Packages and Home Manager modules for KiwiCanopy apps";
 
-  inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
+  inputs = {
+    nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
+
+    # Module checks build real Home Manager configurations; the same
+    # input keeps them hermetic.
+    home-manager.url = "github:nix-community/home-manager";
+  };
 
   outputs =
     {
       self,
       nixpkgs,
+      home-manager,
     }:
     let
       inherit (nixpkgs) lib;
@@ -48,6 +55,10 @@
         {
           inherit (pkgs) kiwidesk;
           kiwidesk-lua = import ./tests/lua.nix { inherit pkgs; lua = self.lib.kiwideskLua; };
+        }
+        // import ./tests/home-manager.nix {
+          inherit self pkgs;
+          hmLib = home-manager.lib;
         }
       );
     };

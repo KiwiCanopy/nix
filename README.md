@@ -38,6 +38,43 @@ The module needs `targets.darwin.copyApps`. A symlinked app moves to
 a new `/nix/store` path on every update, which leaves KiwiDesk's
 login item pointing at an old copy.
 
+### Declaring settings
+
+`programs.kiwidesk.settings` renders to Lua calls in `init.lua`, so
+the [Lua reference](https://kiwidesk.kiwicanopy.com/docs/lua-reference/)
+maps one-to-one. Keys are verbs; a dotted key (quoted or nested) calls
+a namespace table:
+
+```nix
+programs.kiwidesk = {
+  enable = true;
+
+  settings = {
+    set_gap_global = { top = 6; bottom = 6; left = 10; right = 10; };
+    bsp.set_ratio_h = 0.55;
+    animations.set_duration = 200;
+    set_mode = { _args = [ "mail" "stack" ]; };  # positional arguments
+  };
+
+  bindings."ctrl+alt+h" = {
+    command = "focus";
+    args = [ "left" ];
+    desc = "Focus left";
+  };
+
+  # initLua = '' KiwiDesk.on(...) ... '';  # custom Lua, appended last
+};
+```
+
+A namespace verb nests under its namespace (`bsp.set_ratio_h`), exactly
+as the Lua reference groups it. A value's shape sets the call: an atom
+or attrset is the single argument, `{ _args = [ ... ]; }` spreads the
+list as positional arguments, and a list makes one call per element
+(`set_mode` twice for two Spaces). `null` drops a verb, so an empty
+`settings` renders nothing and a hooks-only setup stays GUI-managed.
+For a namespace too new for the module to know, write the verb as one
+quoted key: `settings."kiwipad.set_x" = 1;`.
+
 To update:
 
 ```sh
@@ -51,12 +88,15 @@ updates come from Home Manager.
 
 - The app in `~/Applications/Home Manager Apps` and `kiwidesk` on
   your `PATH`.
-- `~/.config/KiwiDesk/init.lua`, only when you set `initLua`.
+- `~/.config/KiwiDesk/init.lua`, when you set `settings`, `bindings`
+  or `initLua`.
 - Two defaults that tell KiwiDesk Home Manager installs its updates.
 
 Profiles, `gui.json` and every other file in `~/.config/KiwiDesk`
 stay the app's. KiwiDesk rewrites them itself, so the module never
-touches them.
+touches them. Declaring a setting keeps KiwiDesk from seeding
+`gui.json` on a fresh desk; declaring a binding makes `init.lua` the
+config owner, and Settings offers *Adopt into Visual Editor*.
 
 ### Rolling back
 
