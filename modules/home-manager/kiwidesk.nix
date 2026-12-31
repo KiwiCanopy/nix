@@ -74,6 +74,14 @@ let
   bindingsLua = luaLib.renderBindings cfg.bindings;
   generated = settingsLua != "" || bindingsLua != "";
 
+  customLua =
+    if cfg.initLua == null then
+      null
+    else if lib.isPath cfg.initLua then
+      builtins.readFile cfg.initLua
+    else
+      cfg.initLua;
+
   initLuaText =
     let
       text =
@@ -85,7 +93,7 @@ let
         + lib.optionalString (settingsLua != "") (settingsLua + "\n\n")
         + lib.optionalString (bindingsLua != "") ("-- Key bindings\n\n" + bindingsLua + "\n\n")
         + lib.optionalString (generated && cfg.initLua != null) "-- Custom Lua (programs.kiwidesk.initLua)\n\n"
-        + lib.optionalString (cfg.initLua != null) cfg.initLua;
+        + lib.optionalString (cfg.initLua != null) customLua;
     in
     if text == "" then "" else text + "\n";
 in
@@ -157,13 +165,15 @@ in
     };
 
     initLua = lib.mkOption {
-      type = lib.types.nullOr lib.types.lines;
+      type = lib.types.nullOr (lib.types.oneOf [
+        lib.types.lines
+        lib.types.path
+      ]);
       default = null;
-      example = ''
-        KiwiDesk.set_gap_global(8)
-      '';
+      example = lib.literalExpression "./kiwidesk-init.lua";
       description = ''
-        Contents of {file}`~/.config/KiwiDesk/init.lua`. Rendered
+        Contents of {file}`~/.config/KiwiDesk/init.lua`, as text or a
+        path to a Lua file, read at eval time. Rendered
         {option}`settings` and {option}`bindings` come first, then this
         text - the escape hatch for anything the options do not cover:
         functions, conditions, event hooks. When set, the file is managed

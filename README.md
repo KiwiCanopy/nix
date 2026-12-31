@@ -62,7 +62,9 @@ programs.kiwidesk = {
     desc = "Focus left";
   };
 
-  # initLua = '' KiwiDesk.on(...) ... '';  # custom Lua, appended last
+  # Custom Lua, appended last - text or a path to a .lua file.
+  # initLua = '' KiwiDesk.on(...) ... '';
+  # initLua = ./kiwidesk-init.lua;
 };
 ```
 

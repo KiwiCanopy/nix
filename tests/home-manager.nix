@@ -151,6 +151,11 @@ in
 {
   kiwidesk-module-settings = checkContent "settings" settingsConfig settingsExpected;
   kiwidesk-module-hooks-only = checkContent "hooks-only" hooksOnlyConfig hooksOnlyExpected;
+  kiwidesk-module-init-lua-path =
+    let
+      expected = (builtins.readFile ./fixtures/custom.lua) + "\n";
+    in
+    checkContent "init-lua-path" { programs.kiwidesk.initLua = ./fixtures/custom.lua; } expected;
   kiwidesk-module-unmanaged = unmanagedCheck;
   kiwidesk-verbs = verbsCheck;
 }
